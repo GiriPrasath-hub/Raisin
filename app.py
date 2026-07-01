@@ -34,7 +34,19 @@ def load_model(path: str) -> Any:
         st.stop()
 
 # ==========================================================
-# CSS (with dark mode support via CSS variables)
+# CSS
+#
+# IMPORTANT: We never hardcode our own light/dark palette or rely on
+# @media (prefers-color-scheme) — that reflects the OS/browser setting,
+# not the theme Streamlit is actually rendering, and the two can disagree
+# (that mismatch was the root cause of invisible text / a "black theme
+# during light mode"). Instead we read Streamlit's own live theme
+# variables (--background-color, --text-color, --secondary-background-color,
+# --primary-color, --font), which Streamlit injects and keeps in sync with
+# whichever theme is actually active (including the user toggling it from
+# the app's Settings menu). Anything we can't express with a bare theme
+# variable (borders, shadows, tints) is derived from --text-color / --brand
+# with color-mix(), so it always has correct contrast in either theme.
 # ==========================================================
 
 def inject_css():
@@ -43,59 +55,17 @@ def inject_css():
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
 
 :root {
-    --primary: #7B1FA2;
-    --primary-light: #9C27B0;
-    --primary-dark: #6A1B9A;
-    --primary-dark-hover: #4A148C;
-    --bg: #f3f6fb;
-    --card-bg: #ffffff;
-    --card-border: #ececec;
-    --text: #1a1a2e;
-    --text-muted: #666666;
-    --text-light: #999999;
-    --hover-bg: #ffffff;
-    --shadow: rgba(0,0,0,.08);
-    --shadow-hover: rgba(0,0,0,.12);
-    --badge-bg: #F3E5F5;
-    --badge-text: #6A1B9A;
-    --feature-bg: #fafafa;
-    --metric-bg: #ffffff;
-    --success: #2E7D32;
-    --result-border: #E1BEE7;
-}
-
-@media (prefers-color-scheme: dark) {
-    :root {
-        --bg: #0e1117;
-        --card-bg: #1b1b2f;
-        --card-border: #2e2e42;
-        --text: #e0e0e0;
-        --text-muted: #aaaaaa;
-        --text-light: #888888;
-        --hover-bg: #252540;
-        --shadow: rgba(0,0,0,.3);
-        --shadow-hover: rgba(0,0,0,.4);
-        --badge-bg: #2a1a3e;
-        --badge-text: #CE93D8;
-        --feature-bg: #1a1a2e;
-        --metric-bg: #1b1b2f;
-        --success: #66BB6A;
-        --result-border: #4A148C;
-    }
+    --brand: #9C27B0;
+    --brand-dark: #6A1B9A;
+    --brand-gradient: linear-gradient(135deg, #6A1B9A, #8E24AA, #AB47BC);
+    --card-border: color-mix(in srgb, var(--text-color) 14%, transparent);
+    --card-shadow: 0 8px 20px color-mix(in srgb, var(--text-color) 8%, transparent);
+    --card-shadow-hover: 0 12px 28px color-mix(in srgb, var(--text-color) 14%, transparent);
+    --tint: color-mix(in srgb, var(--brand) 14%, transparent);
 }
 
 html, body, [class*="css"] {
-    font-family: 'Poppins', sans-serif;
-    color: var(--text);
-}
-
-.stApp {
-    background: var(--bg);
-}
-
-section[data-testid="stSidebar"] {
-    background: var(--card-bg);
-    border-right: 1px solid var(--card-border);
+    font-family: 'Poppins', var(--font, sans-serif);
 }
 
 .block-container {
@@ -105,197 +75,119 @@ section[data-testid="stSidebar"] {
     padding-right: 3rem;
 }
 
+section[data-testid="stSidebar"] {
+    border-right: 1px solid var(--card-border);
+}
+
+/* Hero banner: fixed brand gradient + white text, so it's always
+   legible regardless of the active theme. */
 .hero {
-    background: linear-gradient(135deg, #6A1B9A, #8E24AA, #AB47BC);
-    padding: 35px;
-    border-radius: 24px;
-    color: white;
-    box-shadow: 0 15px 40px rgba(0,0,0,.15);
-    margin-bottom: 30px;
+    background: var(--brand-gradient);
+    padding: 32px 36px;
+    border-radius: 22px;
+    color: #ffffff;
+    box-shadow: 0 15px 40px rgba(0,0,0,.18);
+    margin-bottom: 28px;
 }
-
-.hero h1 {
-    font-size: 42px;
-    font-weight: 700;
-    margin-bottom: 10px;
-    color: white;
-}
-
-.hero p {
-    font-size: 18px;
-    opacity: .95;
-    color: white;
-}
-
-.hero b {
-    color: white;
-}
-
-.metric-card {
-    background: var(--card-bg);
-    padding: 18px;
-    border-radius: 18px;
-    box-shadow: 0 8px 20px var(--shadow);
-    transition: .3s;
-    border: 1px solid var(--card-border);
-}
-
-.metric-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 28px var(--shadow-hover);
-}
+.hero h1 { font-size: 38px; font-weight: 700; margin-bottom: 8px; color: #ffffff; }
+.hero p { font-size: 16px; opacity: .95; color: #ffffff; margin-bottom: 0; }
+.hero b { color: #ffffff; }
 
 .input-card {
-    background: var(--card-bg);
-    padding: 25px;
-    border-radius: 20px;
-    box-shadow: 0 8px 18px var(--shadow);
+    background: var(--secondary-background-color);
+    padding: 24px;
+    border-radius: 18px;
+    box-shadow: var(--card-shadow);
     border: 1px solid var(--card-border);
     margin-bottom: 20px;
+    color: var(--text-color);
 }
-
-.input-card h4 {
-    color: var(--primary-dark);
-    margin-bottom: 15px;
-}
+.input-card h4 { color: var(--brand); margin-bottom: 14px; }
 
 .section-title {
-    font-size: 22px;
+    font-size: 21px;
     font-weight: 600;
-    color: var(--primary-dark);
+    color: var(--brand);
+    margin-bottom: 4px;
 }
 
 .result-card {
-    background: var(--card-bg);
-    padding: 30px;
-    border-radius: 22px;
-    border: 2px solid var(--result-border);
-    box-shadow: 0 10px 25px var(--shadow);
+    background: var(--secondary-background-color);
+    padding: 28px;
+    border-radius: 20px;
+    border: 2px solid var(--brand);
+    box-shadow: var(--card-shadow);
+    color: var(--text-color);
 }
-
-.result-card h2 {
-    color: var(--primary-dark) !important;
-}
-
-.result-card p {
-    color: var(--text-muted) !important;
-}
+.result-card h2 { color: var(--brand) !important; margin: 4px 0; }
+.result-card p { color: var(--text-color) !important; opacity: .8; }
 
 .footer-card {
-    background: var(--card-bg);
-    padding: 20px;
-    border-radius: 18px;
+    background: var(--secondary-background-color);
+    padding: 18px;
+    border-radius: 16px;
     text-align: center;
-    box-shadow: 0 5px 15px var(--shadow);
-    margin-top: 30px;
+    box-shadow: var(--card-shadow);
+    margin-top: 24px;
+    border: 1px solid var(--card-border);
+    color: var(--text-color);
 }
 
 .stButton>button {
     width: 100%;
-    height: 58px;
-    font-size: 18px;
+    height: 56px;
+    font-size: 17px;
     font-weight: 600;
     border-radius: 14px;
-    background: linear-gradient(135deg, #6A1B9A, #8E24AA);
-    color: white;
+    background: var(--brand-gradient);
+    color: #ffffff;
     border: none;
-    transition: .35s;
+    transition: .3s;
 }
-
 .stButton>button:hover {
     transform: translateY(-3px);
-    box-shadow: 0 10px 22px rgba(106,27,154,.30);
-}
-
-.stNumberInput {
-    margin-bottom: 10px;
+    box-shadow: 0 10px 22px color-mix(in srgb, var(--brand) 35%, transparent);
 }
 
 div[data-testid="stMetric"] {
-    background: var(--metric-bg);
+    background: var(--secondary-background-color);
     padding: 12px;
-    border-radius: 16px;
+    border-radius: 14px;
     border: 1px solid var(--card-border);
-    box-shadow: 0 5px 15px var(--shadow);
 }
 
-div[data-testid="stMetric"] label,
-div[data-testid="stMetric"] [data-testid="stMetricLabel"] {
-    color: var(--text-muted) !important;
-}
-
-div[data-testid="stMetric"] [data-testid="stMetricValue"] {
-    color: var(--text) !important;
-}
-
-hr {
-    margin-top: 2rem;
-    margin-bottom: 2rem;
-}
+hr { margin: 1.75rem 0; }
 
 .badge {
     display: inline-block;
-    padding: 8px 18px;
-    background: var(--badge-bg);
-    color: var(--badge-text);
+    padding: 6px 16px;
+    background: rgba(255,255,255,.18);
+    color: #ffffff;
     border-radius: 40px;
     font-weight: 600;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .feature {
     padding: 14px;
-    background: var(--feature-bg);
+    background: var(--tint);
     border-radius: 14px;
-    margin-bottom: 12px;
     border: 1px solid var(--card-border);
+    color: var(--text-color);
 }
-
-.feature:hover {
-    background: var(--hover-bg);
-}
-
-.feature h4 {
-    color: var(--primary-dark);
-    margin-bottom: 5px;
-}
-
-.feature p {
-    color: var(--text-muted);
-}
-
-@media (prefers-color-scheme: dark) {
-    .input-card h4 {
-        color: #CE93D8 !important;
-    }
-    .section-title {
-        color: #CE93D8 !important;
-    }
-    .result-card h2 {
-        color: #CE93D8 !important;
-    }
-    .feature h4 {
-        color: #CE93D8 !important;
-    }
-}
+.feature h4 { color: var(--brand); margin-bottom: 4px; }
+.feature p { opacity: .85; margin: 0; }
 
 @media (max-width: 768px) {
-    .hero h1 {
-        font-size: 28px;
-    }
-    .hero p {
-        font-size: 15px;
-    }
-    .block-container {
-        padding-left: 1.5rem;
-        padding-right: 1.5rem;
-    }
+    .hero h1 { font-size: 26px; }
+    .hero p { font-size: 14px; }
+    .block-container { padding-left: 1.5rem; padding-right: 1.5rem; }
 }
 </style>
 """, unsafe_allow_html=True)
 
 # ==========================================================
-# Sidebar
+# Sidebar — trimmed to what's actually useful at a glance
 # ==========================================================
 
 def sidebar():
@@ -304,48 +196,22 @@ def sidebar():
         st.caption("Random Forest Classification")
         st.divider()
 
-        st.markdown("### 📌 Features")
-        st.markdown("""
-- AI Prediction
-- Modern Dashboard
-- Clean Interface
-- Random Forest Model
-- Instant Results
-""")
+        c1, c2 = st.columns(2)
+        with c1:
+            st.metric("Classes", "2")
+        with c2:
+            st.metric("Features", "7")
 
         st.divider()
-        st.markdown("### 📊 Model")
-        st.metric("Algorithm", "Random Forest")
-        st.metric("Classes", "2")
-        st.metric("Features", "7")
+        st.markdown("**🧾 Target Classes**")
+        st.success("Kecimen")
+        st.info("Besni")
 
         st.divider()
-        st.markdown("### 🧾 Target Classes")
-        st.success("✅ Kecimen")
-        st.info("ℹ️ Besni")
+        st.caption("💡 Fill in all 7 measurements on the right, then click **Predict**. All values must be positive numbers.")
 
         st.divider()
-        st.markdown("### 💡 Tips")
-        st.info("Enter all raisin measurements accurately for the best prediction.")
-
-        st.divider()
-        st.markdown("### 📖 Prediction Guide")
-        st.caption("Fill all 7 input fields in the dashboard, then click **Predict**.")
-
-        st.divider()
-        st.markdown("### ✍️ Input Instructions")
-        st.caption("All values must be positive numbers. Use the suggested format.")
-
-        st.divider()
-        st.markdown("### 🏷️ Model Version")
-        st.caption("v1.0.0")
-
-        st.divider()
-        st.markdown("### 👨‍💻 Developer")
-        st.caption("Raisin AI Team")
-
-        st.divider()
-        st.markdown(f"<p style='color:var(--text-muted);font-size:13px;'>Session &bull; {datetime.now().strftime('%d %b %Y')}</p>", unsafe_allow_html=True)
+        st.caption(f"v1.0.0 · {datetime.now().strftime('%d %b %Y')}")
 
 # ==========================================================
 # Hero
@@ -356,22 +222,18 @@ def hero():
 <div class="hero">
 <h1>🍇 Raisin Classification System</h1>
 <p>
-Predict whether a raisin belongs to
-<b>Kecimen</b> or
-<b>Besni</b>
+Predict whether a raisin belongs to <b>Kecimen</b> or <b>Besni</b>
 using a trained Random Forest machine learning model.
 </p>
 <br>
-<span class="badge">Machine Learning</span>
-&nbsp;
-<span class="badge">Streamlit</span>
-&nbsp;
+<span class="badge">Machine Learning</span>&nbsp;
+<span class="badge">Streamlit</span>&nbsp;
 <span class="badge">Random Forest</span>
 </div>
 """, unsafe_allow_html=True)
 
 # ==========================================================
-# Dashboard Cards
+# Top Metrics
 # ==========================================================
 
 def top_metrics():
@@ -386,92 +248,39 @@ def top_metrics():
         st.metric("Status", "Ready")
 
 # ==========================================================
-# Feature Section
-# ==========================================================
-
-def feature_cards():
-    st.markdown(
-        '<div class="section-title">✨ Application Highlights</div>',
-        unsafe_allow_html=True
-    )
-    a, b, c = st.columns(3)
-    with a:
-        st.markdown("""
-<div class="feature">
-<h4>⚡ Fast Prediction</h4>
-<p>Instant inference using the trained model.</p>
-</div>
-""", unsafe_allow_html=True)
-    with b:
-        st.markdown("""
-<div class="feature">
-<h4>🎯 Accurate</h4>
-<p>Uses supervised Random Forest classification.</p>
-</div>
-""", unsafe_allow_html=True)
-    with c:
-        st.markdown("""
-<div class="feature">
-<h4>📈 Clean Dashboard</h4>
-<p>Modern interface with organized inputs.</p>
-</div>
-""", unsafe_allow_html=True)
-
-# ==========================================================
 # Input Dashboard
 # ==========================================================
 
 def input_dashboard():
-    st.markdown(
-        '<div class="section-title">📐 Input Dashboard</div>',
-        unsafe_allow_html=True
-    )
+    st.markdown('<div class="section-title">📐 Input Dashboard</div>', unsafe_allow_html=True)
 
     col1, col2 = st.columns(2)
 
     with col1:
-        st.markdown("""
-<div class="input-card">
-<h4>📏 Geometry Metrics A</h4>
-""", unsafe_allow_html=True)
-
+        st.markdown('<div class="input-card"><h4>📏 Geometry Metrics A</h4>', unsafe_allow_html=True)
         area = st.number_input("Area", min_value=0.0, format="%.2f", key="area")
         minor_axis_length = st.number_input("MinorAxisLength", min_value=0.0, format="%.2f", key="minor_axis_length")
         convex_area = st.number_input("ConvexArea", min_value=0.0, format="%.2f", key="convex_area")
         perimeter = st.number_input("Perimeter", min_value=0.0, format="%.2f", key="perimeter")
-
         st.markdown("</div>", unsafe_allow_html=True)
 
     with col2:
-        st.markdown("""
-<div class="input-card">
-<h4>📐 Geometry Metrics B</h4>
-""", unsafe_allow_html=True)
-
+        st.markdown('<div class="input-card"><h4>📐 Geometry Metrics B</h4>', unsafe_allow_html=True)
         major_axis_length = st.number_input("MajorAxisLength", min_value=0.0, format="%.2f", key="major_axis_length")
         eccentricity = st.number_input("Eccentricity", min_value=0.0, max_value=1.5, format="%.4f", key="eccentricity")
         extent = st.number_input("Extent", min_value=0.0, max_value=1.0, format="%.4f", key="extent")
-
         st.markdown("</div>", unsafe_allow_html=True)
 
     return (
-        area,
-        major_axis_length,
-        minor_axis_length,
-        eccentricity,
-        convex_area,
-        extent,
-        perimeter
+        area, major_axis_length, minor_axis_length,
+        eccentricity, convex_area, extent, perimeter
     )
 
 # ==========================================================
 # Input Validation
 # ==========================================================
 
-def validate_inputs(
-    area, major_axis_length, minor_axis_length,
-    eccentricity, convex_area, extent, perimeter
-):
+def validate_inputs(area, major_axis_length, minor_axis_length, eccentricity, convex_area, extent, perimeter):
     errors = []
     if area <= 0:
         errors.append("Area must be greater than 0.")
@@ -495,18 +304,12 @@ def validate_inputs(
 # Prediction Section
 # ==========================================================
 
-def run_prediction(
-    area, major_axis_length, minor_axis_length,
-    eccentricity, convex_area, extent, perimeter, model
-):
+def run_prediction(area, major_axis_length, minor_axis_length, eccentricity, convex_area, extent, perimeter, model):
     col1, col2, col3 = st.columns([1, 2, 1])
 
     with col2:
         if st.button("🔍 Predict", type="primary"):
-            errors = validate_inputs(
-                area, major_axis_length, minor_axis_length,
-                eccentricity, convex_area, extent, perimeter
-            )
+            errors = validate_inputs(area, major_axis_length, minor_axis_length, eccentricity, convex_area, extent, perimeter)
             if errors:
                 for err in errors:
                     st.warning(err)
@@ -552,11 +355,9 @@ def run_prediction(
 
         st.markdown(f"""
 <div class="result-card" style="text-align:center;">
-    <div style="font-size:72px;margin-bottom:5px;">🍇</div>
-    <h2 style="font-weight:700;font-size:36px;margin:0;">{result}</h2>
-    <p style="font-size:14px;margin-top:8px;margin-bottom:18px;">
-        Prediction Status: <span style="color:var(--success);font-weight:600;">✓ Success</span>
-    </p>
+    <div style="font-size:64px;margin-bottom:4px;">🍇</div>
+    <h2 style="font-weight:700;font-size:34px;">{result}</h2>
+    <p style="font-size:14px;margin-bottom:0;">✓ Prediction complete</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -570,76 +371,37 @@ def run_prediction(
             st.metric("Confidence", label)
 
 # ==========================================================
-# Dataset Information
+# Info section — dataset + model details, tucked into one
+# collapsed expander so the dashboard stays focused.
 # ==========================================================
 
-def dataset_info():
-    with st.expander("📊 Dataset Information", expanded=False):
-        st.markdown("""
-The model is trained on the **Raisin Dataset** with morphological measurements.
+def info_section():
+    with st.expander("ℹ️ Dataset & Model Details", expanded=False):
+        tab1, tab2 = st.tabs(["📊 Dataset", "🤖 Model"])
+
+        with tab1:
+            st.markdown("""
+Trained on the **Raisin Dataset** using morphological measurements extracted from raisin images.
 
 | Feature | Description |
-|---------|-------------|
+|---|---|
 | **Area** | Total pixel area of the raisin |
 | **MajorAxisLength** | Length of the longest axis (pixels) |
 | **MinorAxisLength** | Length of the shortest axis (pixels) |
-| **Eccentricity** | Measure of how elongated the raisin is |
+| **Eccentricity** | How elongated the raisin is |
 | **ConvexArea** | Area of the convex hull (pixels) |
 | **Extent** | Ratio of area to bounding box area |
 | **Perimeter** | Total pixel perimeter of the raisin |
 """)
 
-# ==========================================================
-# About Model
-# ==========================================================
-
-def about_model():
-    with st.expander("🤖 About the Model", expanded=False):
-        c1, c2, c3 = st.columns(3)
-        with c1:
-            st.markdown("""
-<div class="feature" style="text-align:center;">
-    <h4>🌲 Algorithm</h4>
-    <p>Random Forest</p>
-</div>
-""", unsafe_allow_html=True)
-        with c2:
-            st.markdown("""
-<div class="feature" style="text-align:center;">
-    <h4>📚 Learning</h4>
-    <p>Supervised Learning</p>
-</div>
-""", unsafe_allow_html=True)
-        with c3:
-            st.markdown("""
-<div class="feature" style="text-align:center;">
-    <h4>🏷️ Type</h4>
-    <p>Binary Classification</p>
-</div>
-""", unsafe_allow_html=True)
-
-        c1, c2, c3 = st.columns(3)
-        with c1:
-            st.markdown("""
-<div class="feature" style="text-align:center;">
-    <h4>📐 Features</h4>
-    <p>7 Numerical</p>
-</div>
-""", unsafe_allow_html=True)
-        with c2:
-            st.markdown("""
-<div class="feature" style="text-align:center;">
-    <h4>🎯 Classes</h4>
-    <p>2 Classes</p>
-</div>
-""", unsafe_allow_html=True)
-        with c3:
-            st.markdown("""
-<div class="feature" style="text-align:center;">
-    <h4>⚡ Inference</h4>
-    <p>Fast Inference</p>
-</div>
-""", unsafe_allow_html=True)
+        with tab2:
+            c1, c2, c3 = st.columns(3)
+            with c1:
+                st.markdown('<div class="feature" style="text-align:center;"><h4>🌲 Algorithm</h4><p>Random Forest</p></div>', unsafe_allow_html=True)
+            with c2:
+                st.markdown('<div class="feature" style="text-align:center;"><h4>📚 Learning</h4><p>Supervised</p></div>', unsafe_allow_html=True)
+            with c3:
+                st.markdown('<div class="feature" style="text-align:center;"><h4>🏷️ Type</h4><p>Binary Classification</p></div>', unsafe_allow_html=True)
 
 # ==========================================================
 # Footer
@@ -649,12 +411,8 @@ def footer():
     st.markdown("<hr>", unsafe_allow_html=True)
     st.markdown(f"""
 <div class="footer-card">
-    <p style="font-size:15px;margin-bottom:5px;">
-        Built with ❤️ using <b>Streamlit</b> · <b>Pandas</b> · <b>Scikit-Learn</b> · <b>Python</b> · <b>Random Forest</b>
-    </p>
-    <p style="font-size:13px;">
-        © {datetime.now().year} Raisin AI. All rights reserved.
-    </p>
+    <p style="font-size:14px;margin-bottom:4px;">Built with ❤️ using Streamlit · Pandas · Scikit-Learn</p>
+    <p style="font-size:12px;opacity:.7;margin:0;">© {datetime.now().year} Raisin AI</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -669,7 +427,6 @@ def main():
     sidebar()
     hero()
     top_metrics()
-    feature_cards()
 
     area, major_axis_length, minor_axis_length, eccentricity, convex_area, extent, perimeter = input_dashboard()
 
@@ -678,8 +435,7 @@ def main():
         eccentricity, convex_area, extent, perimeter, model
     )
 
-    dataset_info()
-    about_model()
+    info_section()
     footer()
 
 
